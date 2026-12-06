@@ -1,6 +1,6 @@
 # 🐴 Equine Nutrition Calculator (EquiNutr)
 
-A Python-based equine nutrition calculator that estimates daily energy and nutrient requirements based on weight and workload, and uses linear programming to optimise a complete feed ration from hay and concentrates. This tool helps horse owners, stable managers, and equine nutritionists determine scientifically-based nutritional needs for horses. It can also read the hay's nutrient values directly from a lab's hay analysis report (photo, scan or PDF). Everything is available through a web API (FastAPI), and a web interface built on it is in development.
+A Python-based equine nutrition calculator that estimates daily energy and nutrient requirements based on weight and workload, and uses linear programming to optimise a complete feed ration from hay and concentrates. This tool helps horse owners, stable managers, and equine nutritionists determine scientifically-based nutritional needs for horses. It can also read the hay's nutrient values directly from a lab's hay analysis report (photo, scan or PDF). Everything is available through a web API (FastAPI) and a web interface (Vue) built on it.
 
 ## Features
 
@@ -37,6 +37,9 @@ A Python-based equine nutrition calculator that estimates daily energy and nutri
 
 - **Web API**: A FastAPI backend for the web interface, with endpoints for reading a hay analysis, calculating a ration and listing workload levels. Input is validated before any calculation runs, and invalid input gets a clear error message.
 
+- **Web Interface**: A Vue app that walks through the whole flow: upload the hay analysis, check every read value (anything missing or unusual is marked, and nothing is used until it looks right), describe the horse, and get the ration in kg per day and per meal with how each nutrient's requirement is covered. Works on phones and desktops.
+  - The frontend was generated with AI assistance; the backend (API, OCR pipeline, value checks, ration optimiser and tests) is my own work.
+
 - **Interactive CLI**: User-friendly command-line interface with questionnaires and formatted output tables showing required vs. covered nutrients per feed. The CLI uses a built-in example hay analysis; reading reports is available through the API.
 
 ## Requirements
@@ -46,6 +49,7 @@ A Python-based equine nutrition calculator that estimates daily energy and nutri
   - pandas, questionary, rich, pulp==3.3.2
   - For the web API: fastapi[standard]
   - For hay analysis reading: opencv-python, numpy, pdfplumber, pdf2image, pytesseract
+- For the web interface: [Node.js](https://nodejs.org/) 20+ (packages are installed from `frontend/package.json`)
 - System programs used by the hay analysis reading, not installed by `pip`:
   - [Tesseract OCR](https://github.com/tesseract-ocr/tesseract) with Swedish language data
   - [Poppler](https://poppler.freedesktop.org/), used by pdf2image for scanned PDFs
@@ -76,6 +80,25 @@ sudo apt install tesseract-ocr tesseract-ocr-swe poppler-utils
 ```
 
 ## Usage
+
+### Web App
+
+Start the API in one terminal, from the `src` directory:
+
+```bash
+cd src
+fastapi dev api.py
+```
+
+Start the web interface in a second terminal:
+
+```bash
+cd frontend
+npm install   # first time only
+npm run dev
+```
+
+Then open http://localhost:5173. The interface talks to the API at http://127.0.0.1:8000; to use another address, set `VITE_API_URL` in `frontend/.env`.
 
 ### Command Line
 
@@ -237,6 +260,12 @@ Equine-Nutrition-Calculator/
 │       ├── report_parser.py            # Finds nutrient rows and their values in the text
 │       ├── value_checks.py             # Flags values that are missing or look wrong
 │       └── hay_builder.py              # Micronutrient defaults and conversion to HayAnalysis
+├── frontend/                           # Web interface (Vue + Vite)
+│   └── src/
+│       ├── api/client.js               # All calls to the API, including error messages
+│       ├── state.js                    # Shared state across the steps
+│       ├── nutrients.js                # Nutrient and feed names, units and formatting
+│       └── components/                 # Intro, hay analysis, horse and ration views
 ├── test_images/                        # Real hay analysis reports used by the OCR tests
 ├── tests/
 │   ├── test_file_reader.py             # integration test for load_context()
@@ -288,7 +317,6 @@ OCR is never fully reliable, so the OCR tests don't require every value to be re
 
 Future enhancements planned:
 
-- Web interface (Vue) on top of the API, including hay analysis upload
 - Life stage support (pregnancy, lactation, growth)
 - User-entered mineral feeds for full micromineral coverage
 - Export results to PDF/CSV
