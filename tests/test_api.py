@@ -71,3 +71,10 @@ def test_invalid_weight_is_rejected():
 def test_unknown_keeper_type_is_rejected():
     response = client.post("/ration", json=make_request(keeper_type="lazy_keeper"))
     assert response.status_code == 422
+
+
+def test_workload_levels():
+    response = client.get("/workload-levels")
+    assert response.status_code == 200
+    assert response.json()["light"] == 25
+

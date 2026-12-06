@@ -82,3 +82,20 @@ def ration(request: RationRequest) -> models.RationResult:
     epdm = calc.calc_energy_protein_dm(ctx, profile)
     mn = calc.calc_micro_nutrients(ctx, profile)
     return optimize_ration(ctx, profile, hay, epdm, mn)
+
+
+@app.get("/workload-levels")
+def workload_levels():
+    workload_levels = ["maintenance", "light", "moderate", "hard", "very_hard"]
+
+    workload_percent = {}
+
+    for level in workload_levels:
+        workload_percent[level] = calc.workload_level_percent(ctx, level)
+    
+    return workload_percent
+
+    
+
+
+    
