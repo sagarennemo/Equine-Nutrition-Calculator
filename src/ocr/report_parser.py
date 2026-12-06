@@ -19,6 +19,23 @@ KEYWORDS = [
 # Lookalike words that we don't want, so all words are as accurately matched as possible.
 VOCABULARY = KEYWORDS + ["kalium", "råprotein", "svavel", "socker"]
 
+# Words marking rows that mention nutrients but don't hold their values,
+# e.g. the ratio row "Kvot smältbart råprotein/omsättbar energi 6.6".
+SKIP_WORDS = ["kvot"]
+
+
+def normalize(word):
+    """Lowercase, and treat "rn" as "m".
+
+    OCR often reads the letters r and n next to each other as an m
+    (e.g. "Järn" → "Jäm"), so both are compared in their "m" form.
+    """
+    return word.lower().replace("rn", "m")
+
+
+# Normalized form → the original word, e.g. "jäm" → "järn"
+NORMALIZED_VOCABULARY = {normalize(word): word for word in VOCABULARY}
+
 def is_number(token):
     """True if the token is a number (handles Swedish decimal commas)."""
     try:
@@ -42,10 +59,18 @@ def parse_line(line):
     return " ".join(label_parts), numbers
 
 def match_nutrient(label):
-    for word in label.lower().split():
-        matches = get_close_matches(word, VOCABULARY, n=1, cutoff=0.75)
-        if matches and matches[0] in KEYWORDS:
-            return matches[0]
+    words = [normalize(word) for word in label.split()]
+
+    for word in words:
+        if get_close_matches(word, SKIP_WORDS, n=1, cutoff=0.75):
+            return None
+
+    for word in words:
+        matches = get_close_matches(word, list(NORMALIZED_VOCABULARY), n=1, cutoff=0.75)
+        if matches:
+            original = NORMALIZED_VOCABULARY[matches[0]]
+            if original in KEYWORDS:
+                return original
     return None
 
 def extract_nutrients(text):

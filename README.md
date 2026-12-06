@@ -1,6 +1,6 @@
 # 🐴 Equine Nutrition Calculator (EquiNutr)
 
-A Python-based equine nutrition calculator that estimates daily energy and nutrient requirements based on weight and workload, and uses linear programming to optimise a complete feed ration from hay and concentrates. This tool helps horse owners, stable managers, and equine nutritionists determine scientifically-based nutritional needs for horses. It can also read the hay's nutrient values directly from a lab's hay analysis report (photo, scan or PDF). A web interface is planned.
+A Python-based equine nutrition calculator that estimates daily energy and nutrient requirements based on weight and workload, and uses linear programming to optimise a complete feed ration from hay and concentrates. This tool helps horse owners, stable managers, and equine nutritionists determine scientifically-based nutritional needs for horses. It can also read the hay's nutrient values directly from a lab's hay analysis report (photo, scan or PDF). Everything is available through a web API (FastAPI), and a web interface built on it is in development.
 
 ## Features
 
@@ -33,15 +33,18 @@ A Python-based equine nutrition calculator that estimates daily energy and nutri
   - Handles different lab layouts: both columns on one line, separate per-feed and per-dry-matter blocks, or dry matter only
   - Flags values that look wrong instead of using them silently: values outside plausible ranges, per-feed and per-dry-matter columns that disagree, and rows that couldn't be read
   - Fills in typical Swedish forage values for micronutrients when a report doesn't include them, marked as assumed
-  - Not yet connected to the CLI; it will be used by the web interface
+  - Reports spread over several pages can be uploaded as several images and are read as one report
 
-- **Interactive CLI**: User-friendly command-line interface with questionnaires and formatted output tables showing required vs. covered nutrients per feed
+- **Web API**: A FastAPI backend for the web interface, with endpoints for reading a hay analysis, calculating a ration and listing workload levels. Input is validated before any calculation runs, and invalid input gets a clear error message.
+
+- **Interactive CLI**: User-friendly command-line interface with questionnaires and formatted output tables showing required vs. covered nutrients per feed. The CLI uses a built-in example hay analysis; reading reports is available through the API.
 
 ## Requirements
 
 - Python 3.10+
 - Python packages (installed from `requirements.txt`):
   - pandas, questionary, rich, pulp==3.3.2
+  - For the web API: fastapi[standard]
   - For hay analysis reading: opencv-python, numpy, pdfplumber, pdf2image, pytesseract
 - System programs used by the hay analysis reading, not installed by `pip`:
   - [Tesseract OCR](https://github.com/tesseract-ocr/tesseract) with Swedish language data
@@ -73,6 +76,8 @@ sudo apt install tesseract-ocr tesseract-ocr-swe poppler-utils
 ```
 
 ## Usage
+
+### Command Line
 
 Run the calculator from the `src` directory:
 
@@ -116,9 +121,82 @@ also contributes other nutrients, so review the full ration once you have chosen
 
 If a ration cannot be calculated for a horse's profile with the available feeds, the program reports the minimum recommended hay amount and explains why a complete ration wasn't possible, recommending professional consultation.
 
-### Reading a Hay Analysis
+### Web API
 
-The CLI currently uses a built-in example hay analysis. The OCR pipeline can be used from Python, run from the `src` directory:
+Start the API from the `src` directory:
+
+```bash
+cd src
+fastapi dev api.py
+```
+
+The API runs at http://127.0.0.1:8000. Interactive documentation, where every endpoint can be tried from the browser, is at http://127.0.0.1:8000/docs.
+
+| Endpoint | Method | Purpose |
+| --- | --- | --- |
+| `/health` | GET | Check that the API is running |
+| `/workload-levels` | GET | The fixed workload levels and their energy increase in percent |
+| `/hay-analysis` | POST | Read a hay analysis report and return the values with their checks |
+| `/ration` | POST | Calculate a ration for a horse from confirmed hay values |
+
+A typical flow is to upload the report to `/hay-analysis`, let the user confirm or correct the values, and send the confirmed values to `/ration`.
+
+#### Reading a hay analysis
+
+Upload the report as one or more files (PDF, JPG or PNG, at most 5). Pages uploaded together are read as one report:
+
+```bash
+curl -F "files=@test_images/hay_analysis.pdf" http://127.0.0.1:8000/hay-analysis
+
+# A report photographed page by page
+curl -F "files=@page_2.jpg" -F "files=@page_3.jpg" http://127.0.0.1:8000/hay-analysis
+```
+
+Every nutrient is returned, with the Swedish names used on the reports as keys:
+
+```json
+{
+  "torrsubstans": {"value": 66.0, "is_normal": true, "defaulted": false},
+  "energi": {"value": 9.2, "is_normal": true, "defaulted": false},
+  "magnesium": {"value": null, "is_normal": false, "defaulted": false},
+  "koppar": {"value": 4.5, "is_normal": true, "defaulted": true}
+}
+```
+
+- `value` is `null` when the nutrient wasn't found on the report.
+- `is_normal` is `false` when the value is missing or looks wrong (see Hay Analysis Checks); the user should confirm or correct it.
+- `defaulted` is `true` for typical micronutrient values filled in because the report has none.
+
+#### Calculating a ration
+
+Send the horse and the confirmed hay values (per kg dry matter, same keys as above):
+
+```bash
+curl -X POST http://127.0.0.1:8000/ration \
+  -H "Content-Type: application/json" \
+  -d '{
+    "current_weight": 500, "ideal_weight": 500,
+    "keeper_type": "normal_keeper", "is_stallion": false,
+    "workload_level": "light", "no_grain": false, "meals": 2,
+    "hay": {"torrsubstans": 66, "energi": 9.2, "smältbart": 60, "kalcium": 2.1,
+            "fosfor": 1.6, "magnesium": 1.0, "natrium": 0.2, "koppar": 4.0,
+            "zink": 22.7, "mangan": 108.2, "järn": 81.2}
+  }'
+```
+
+- `keeper_type`: `easy_keeper`, `normal_keeper` or `hard_keeper`
+- `workload_level`: `maintenance`, `light`, `moderate`, `hard`, `very_hard` or `advanced`. With `advanced`, also send `"advanced_workload": {"walk_minutes": 30, "trot_canter_minutes": 20, "days_per_week": 3}`.
+- `hay`: dry matter, energy, digestible protein, calcium, phosphorus and magnesium are required. Missing sodium is treated as 0 (salt is added to the ration instead), and missing micronutrients as 0.
+
+The response contains the hay amount (`hay_kg`), the chosen concentrates and their amounts, the coverage of each nutrient (required, covered and from hay) and any warnings.
+
+#### Errors
+
+Invalid input is answered with status `422` and a message saying what is wrong, for example `{"detail": "Missing value for required nutrient: magnesium"}`, or an unsupported file type, a photo too blurry to read, or a negative weight.
+
+### Reading a Hay Analysis from Python
+
+The OCR pipeline can also be used directly from Python, run from the `src` directory:
 
 ```python
 from ocr.text_extraction import process_all
@@ -147,6 +225,7 @@ Equine-Nutrition-Calculator/
 │   ├── vitamins.csv                    # Vitamin requirements
 │   └── concentrates.csv                # Concentrate feed nutrient database
 ├── src/
+│   ├── api.py                          # Web API (FastAPI): endpoints and request schemas
 │   ├── main.py                         # Main application and CLI interface
 │   ├── requirement_calculations.py     # Nutrient requirement calculations
 │   ├── optimizer.py                    # Linear programming ration optimiser
@@ -164,7 +243,9 @@ Equine-Nutrition-Calculator/
 │   ├── test_requirement_calculations.py # Unit tests for nutrient requirements
 │   ├── test_optimizer.py               # Unit and integration tests for the ration optimiser
 │   ├── test_ocr_pipeline.py            # End-to-end tests of the OCR pipeline on real reports
-│   └── test_hay_builder.py             # Unit tests for micronutrient defaults and HayAnalysis conversion
+│   ├── test_report_parser.py           # Unit tests for matching nutrient names in OCR text
+│   ├── test_hay_builder.py             # Unit tests for micronutrient defaults and HayAnalysis conversion
+│   └── test_api.py                     # Tests of every API endpoint, including invalid input
 ├── requirements.txt                    # Project dependencies
 └── conftest.py                         # Shared pytest fixture and test helpers
 ```
@@ -189,7 +270,7 @@ Run the tests from the project root, with the virtual environment active:
 pytest
 ```
 
-The project includes unit and integration tests covering requirement calculations, dataset loading, the ration optimiser and the hay analysis pipeline.
+The project includes unit and integration tests covering requirement calculations, dataset loading, the ration optimiser, the hay analysis pipeline and the web API. The API tests call every endpoint the way a frontend would, including uploads and invalid input, without starting a server.
 
 OCR is never fully reliable, so the OCR tests don't require every value to be read correctly. They run the pipeline on the real reports in `test_images/` and require that every value is either read correctly or flagged for the user to check, never silently wrong. They also check that correctly read values aren't flagged needlessly, and that each report reads at least as many values correctly as before.
 
@@ -207,7 +288,7 @@ OCR is never fully reliable, so the OCR tests don't require every value to be re
 
 Future enhancements planned:
 
-- Web interface (Vue + FastAPI), including hay analysis upload
+- Web interface (Vue) on top of the API, including hay analysis upload
 - Life stage support (pregnancy, lactation, growth)
 - User-entered mineral feeds for full micromineral coverage
 - Export results to PDF/CSV

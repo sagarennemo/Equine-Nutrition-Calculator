@@ -119,9 +119,23 @@ def ration_amount():
     return int(meals)
 
 
-def additional_energy_needs(ctx, current_weight, maintenance):
-    data = ctx.energy_protein
+def ask_int(prompt, minimum, maximum=None):
+    """Ask until the answer is a whole number within the allowed range."""
+    while True:
+        answer = input(prompt).strip()
+        try:
+            number = int(answer)
+        except ValueError:
+            print("Please enter a whole number.")
+            continue
+        if number < minimum or (maximum is not None and number > maximum):
+            limit = f"between {minimum} and {maximum}" if maximum is not None else f"{minimum} or more"
+            print(f"Please enter a number {limit}.")
+            continue
+        return number
 
+
+def additional_energy_needs(ctx, current_weight, maintenance):
     choices = [
         Choice("Maintenance (No additional energy)", value="maintenance"),
         Choice("Light work (25%)", value="light"),
@@ -137,46 +151,14 @@ def additional_energy_needs(ctx, current_weight, maintenance):
     ).ask()
 
     if workload == "advanced":
-        try:
-            walk_miutes = int(
-                input("Average minutes of walking/day (enter 0 if none): ")
-            )
-            while walk_miutes < 0:
-                print("The average training minutes must be a positive integer or 0")
-                walk_miutes = int(
-                    input("Average minutes of walking/day (enter 0 if none): ")
-                )
+        walk_minutes = ask_int("Average minutes of walking/day (enter 0 if none): ", 0)
+        trot_canter = ask_int("Average minutes of trot/canter/gallop per day: ", 0)
+        days = ask_int("How many days a week? ", 0, 7)
+        return calc.advanced_workload_percent(
+            current_weight, maintenance, walk_minutes, trot_canter, days
+        )
 
-            trot_canter = int(input("Average minutes of trot/canter/gallop per day: "))
-            while trot_canter < 0:
-                print("The average training minutes must be a positive integer or 0")
-                trot_canter = int(
-                    input("Average minutes of trot/canter/gallop per day: ")
-                )
-
-            days = int(input("How many days a week? "))
-            while days < 0:
-                print("The training days must be a positive integer or 0")
-
-            walk_miutes = (walk_miutes * days) / 7
-            trot_canter = (trot_canter * days) / 7
-
-            additional_mj = (current_weight / 100) * (
-                (0.2 * (walk_miutes / 10)) + (1.3 * (trot_canter / 10))
-            )
-
-            workload_percent = round((additional_mj / maintenance) * 100)
-
-        except ValueError:
-            print("Must be a numeric values")
-
-    elif workload == "maintenance":
-        workload_percent = 0
-
-    else:
-        workload_percent = data["energy_maintenance"]["work_factors"][workload] * 100
-
-    return workload_percent
+    return calc.workload_level_percent(ctx, workload)
 
 
 def feed_sensitivity():
