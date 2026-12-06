@@ -107,5 +107,11 @@ def test_hay_analysis_multiple_pages():
         assert response.status_code == 200
         assert response.json()["energi"]["value"] == 9.2 # from first page
         assert response.json()["kalcium"]["value"] == 2.1 # from second page
+        # OCR reads "Järn" as "Jäm"; the parser treats "rn" and "m" as the same
+        assert response.json()["järn"]["value"] == 81.2
+        # The "Kvot smältbart råprotein/..." ratio row must not be read as protein
+        assert response.json()["smältbart"] == {"value": 60.0, "is_normal": True, "defaulted": False}
+        # "Fosfor 1.6" is misread as "Föstor 1.5": better missing than silently wrong
+        assert response.json()["fosfor"]["value"] is None
 
 
