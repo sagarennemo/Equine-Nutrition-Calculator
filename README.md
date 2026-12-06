@@ -40,13 +40,11 @@ A Python-based equine nutrition calculator that estimates daily energy and nutri
 - **Web Interface**: A Vue app that walks through the whole flow: upload the hay analysis, check every read value (anything missing or unusual is marked, and nothing is used until it looks right), describe the horse, and get the ration in kg per day and per meal with how each nutrient's requirement is covered. Works on phones and desktops.
   - The frontend was generated with AI assistance; the backend (API, OCR pipeline, value checks, ration optimiser and tests) is my own work.
 
-- **Interactive CLI**: User-friendly command-line interface with questionnaires and formatted output tables showing required vs. covered nutrients per feed. The CLI uses a built-in example hay analysis; reading reports is available through the API.
-
 ## Requirements
 
 - Python 3.10+
 - Python packages (installed from `requirements.txt`):
-  - pandas, questionary, rich, pulp==3.3.2
+  - pandas, pulp==3.3.2
   - For the web API: fastapi[standard]
   - For hay analysis reading: opencv-python, numpy, pdfplumber, pdf2image, pytesseract
 - For the web interface: [Node.js](https://nodejs.org/) 20+ (packages are installed from `frontend/package.json`)
@@ -100,49 +98,7 @@ npm run dev
 
 Then open http://localhost:5173. The interface talks to the API at http://127.0.0.1:8000; to use another address, set `VITE_API_URL` in `frontend/.env`.
 
-### Command Line
-
-Run the calculator from the `src` directory:
-
-```bash
-cd src
-python main.py
-```
-
-The program will guide you through a series of questions covering the horse's weight, keeper type, gender, grain sensitivity, number of concentrate meals per day, and workload level, then compute a complete ration.
-
-### Example Output
-
-```
-      Ration Result  |  Hay: 12 kg  |  Wheat Bran: 0.5 kg  |  Calcium Carbonate: 0.05 kg  |  Salt: 0.05 kg
-┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━┳━━━━━━┳━━━━━━━━━━━━┓
-┃ Nutrient                   ┃ Required ┃ Covered ┃ From Hay ┃ Wheat Bran ┃ Calcium Carbonate ┃ Salt ┃ Coverage % ┃
-┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━╇━━━━━━╇━━━━━━━━━━━━┩
-│ Energy (MJ/day)            │       70 │    77.8 │     73.6 │        4.2 │                 0 │    0 │      111.2 │
-│ Digestible Protein (g/day) │      420 │     532 │      480 │         52 │                 0 │    0 │      126.7 │
-│ Calcium (g/day)            │       30 │      30 │     16.8 │        0.7 │              12.5 │    0 │        100 │
-│ Phosphorus (g/day)         │       18 │      18 │     12.8 │        5.2 │                 0 │    0 │        100 │
-│ Magnesium (g/day)          │      9.5 │    10.3 │        8 │        2.3 │                 0 │    0 │      108.4 │
-│ Salt (g/day)               │       35 │      35 │        4 │        0.3 │                 0 │ 30.7 │        100 │
-│ Iron (mg/day)              │      450 │   692.9 │    649.6 │       43.3 │                 0 │    0 │        154 │
-│ Manganese (mg/day)         │      450 │   917.6 │    865.6 │         52 │                 0 │    0 │      203.9 │
-│ Copper (mg/day)            │      110 │    38.1 │       32 │        6.1 │                 0 │    0 │       34.6 │
-│ Zinc (mg/day)              │      450 │   224.9 │    181.6 │       43.3 │                 0 │    0 │         50 │
-│ Selenium (mg/day)          │        1 │       0 │        0 │          0 │                 0 │    0 │        4.3 │
-└────────────────────────────┴──────────┴─────────┴──────────┴────────────┴───────────────────┴──────┴────────────┘
-
-Warnings:
-  This ration assumes concentrate is split across 2 meal(s) per day. Giving it all at once increases the risk of colic or hindgut
-disturbances.
-  The ration does not meet the requirement for Copper. Supplement with a complete mineral feed to cover this. Note that a mineral feed
-also contributes other nutrients, so review the full ration once you have chosen one.
-  The ration does not meet the requirement for Zinc. Supplement with a complete mineral feed to cover this. Note that a mineral feed also
-contributes other nutrients, so review the full ration once you have chosen one.
-  The ration does not meet the requirement for Selenium. Supplement with a complete mineral feed to cover this. Note that a mineral feed
-also contributes other nutrients, so review the full ration once you have chosen one.
-```
-
-If a ration cannot be calculated for a horse's profile with the available feeds, the program reports the minimum recommended hay amount and explains why a complete ration wasn't possible, recommending professional consultation.
+If a ration cannot be calculated for a horse's profile with the available feeds, the result gives the minimum recommended hay amount and a warning explaining why a complete ration wasn't possible, recommending professional consultation.
 
 ### Web API
 
@@ -249,7 +205,6 @@ Equine-Nutrition-Calculator/
 │   └── concentrates.csv                # Concentrate feed nutrient database
 ├── src/
 │   ├── api.py                          # Web API (FastAPI): endpoints and request schemas
-│   ├── main.py                         # Main application and CLI interface
 │   ├── requirement_calculations.py     # Nutrient requirement calculations
 │   ├── optimizer.py                    # Linear programming ration optimiser
 │   ├── models.py                       # Data models and structures
