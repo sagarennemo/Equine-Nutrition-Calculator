@@ -106,3 +106,45 @@ def test_vitamin_scales_with_workload(ctx):
     work_result = calc_micro_nutrients(ctx, profile_work)
 
     assert rest_result.vitamins["A"] != work_result.vitamins["A"]
+
+
+@pytest.mark.parametrize(
+    "level, expected",
+    [("maintenance", 0), ("light", 25), ("moderate", 50), ("hard", 75), ("very_hard", 120)],
+)
+def test_workload_level_percent(ctx, level, expected):
+    assert workload_level_percent(ctx, level) == expected
+
+
+@pytest.mark.parametrize("level", ["extreme", "description", "advanced"])
+def test_unknown_workload_level_raises(ctx, level):
+    # "description" is a text field in the dataset's work_factors, not a level
+    with pytest.raises(ValueError):
+        workload_level_percent(ctx, level)
+
+
+def test_advanced_workload_percent():
+    # 500 kg: 30 min walk + 20 min trot daily = 5 × (0.2 × 3 + 1.3 × 2) = 16 MJ,
+    # which is 16 / 56 ≈ 29 % of a 56 MJ maintenance
+    assert advanced_workload_percent(500, 56, 30, 20, 7) == 29
+
+
+def test_advanced_workload_is_spread_over_the_week():
+    # The same session on 3.5 days a week gives half the daily energy
+    daily = advanced_workload_percent(500, 56, 30, 20, 7)
+    half_week = advanced_workload_percent(500, 56, 30, 20, 3.5)
+    assert half_week == pytest.approx(daily / 2, abs=1)
+
+
+def test_advanced_workload_without_training_is_zero():
+    assert advanced_workload_percent(500, 56, 30, 20, 0) == 0
+    assert advanced_workload_percent(500, 56, 0, 0, 7) == 0
+
+
+@pytest.mark.parametrize(
+    "walk, trot, days",
+    [(-1, 20, 3), (30, -5, 3), (30, 20, -1), (30, 20, 8)],
+)
+def test_advanced_workload_rejects_invalid_input(walk, trot, days):
+    with pytest.raises(ValueError):
+        advanced_workload_percent(500, 56, walk, trot, days)

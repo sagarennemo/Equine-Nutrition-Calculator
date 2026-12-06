@@ -17,6 +17,43 @@ def energy_maintenance(ctx, ideal_weight, keeper_type, is_stallion):
     return maintenance
 
 
+def workload_level_percent(ctx, level):
+    """Energy increase in percent for a named workload level (e.g. "light" → 25)."""
+    if level == "maintenance":
+        return 0
+
+    work_factors = ctx.energy_protein["energy_maintenance"]["work_factors"]
+    if level not in work_factors or level == "description":
+        raise ValueError(f"unknown workload level: {level}")
+
+    return round(work_factors[level] * 100)
+
+
+def advanced_workload_percent(
+    current_weight, maintenance, walk_minutes, trot_canter_minutes, days_per_week
+):
+    """Energy increase in percent from an exercise routine.
+
+    walk_minutes and trot_canter_minutes are per training day; they are spread
+    over the week, so 30 minutes on 3.5 days counts as 15 minutes per day.
+    Energy per 10 minutes per 100 kg body weight: 0.2 MJ walking,
+    1.3 MJ trot/canter/gallop.
+    """
+    if walk_minutes < 0 or trot_canter_minutes < 0:
+        raise ValueError("training minutes must be 0 or more")
+    if not 0 <= days_per_week <= 7:
+        raise ValueError("training days must be between 0 and 7")
+
+    walk_per_day = (walk_minutes * days_per_week) / 7
+    trot_canter_per_day = (trot_canter_minutes * days_per_week) / 7
+
+    additional_mj = (current_weight / 100) * (
+        (0.2 * (walk_per_day / 10)) + (1.3 * (trot_canter_per_day / 10))
+    )
+
+    return round((additional_mj / maintenance) * 100)
+
+
 def calc_energy_protein_dm(ctx, profile):
     ideal_weight = profile.ideal_weight
     is_stallion = profile.is_stallion
