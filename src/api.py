@@ -1,0 +1,84 @@
+from typing import Literal
+
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel, Field
+
+import models
+import requirement_calculations as calc
+from file_reader import load_context
+from ocr.hay_builder import build_hay_analysis
+from optimizer import optimize_ration
+from fastapi import UploadFile
+
+app = FastAPI(title="Equinutr")
+
+# Load the dataset once when the server starts
+ctx = load_context()
+
+
+# --- Request schemas: the JSON the API accepts ---
+
+class AdvancedWorkload(BaseModel):
+    walk_minutes: int = Field(ge=0)
+    trot_canter_minutes: int = Field(ge=0)
+    days_per_week: int = Field(ge=0, le=7)
+
+
+class RationRequest(BaseModel):
+    current_weight: int = Field(gt=0)
+    ideal_weight: int = Field(gt=0)
+    keeper_type: Literal["easy_keeper", "normal_keeper", "hard_keeper"]
+    is_stallion: bool
+    workload_level: Literal["maintenance", "light", "moderate", "hard", "very_hard", "advanced"]
+    advanced_workload: AdvancedWorkload | None = None  # only when workload_level is "advanced"
+    no_grain: bool
+    meals: int = Field(ge=1)
+    hay: dict[str, float | None]  # confirmed values, Swedish keys as in report_parser
+
+
+# --- Endpoints ---
+
+@app.get("/health")
+def health():
+    return {"status": "ok"}
+
+
+@app.post("/ration")
+def ration(request: RationRequest) -> models.RationResult:
+    maintenance = calc.energy_maintenance(
+        ctx, request.ideal_weight, request.keeper_type, request.is_stallion
+    )
+    if request.workload_level == "advanced":
+        if request.advanced_workload is None:
+            raise HTTPException(
+                status_code=422,
+                detail="advanced_workload is required when workload_level is 'advanced'",
+            )
+        workload = request.advanced_workload
+        workload_percent = calc.advanced_workload_percent(
+            request.current_weight,
+            maintenance,
+            workload.walk_minutes,
+            workload.trot_canter_minutes,
+            workload.days_per_week,
+        )
+    else:
+        workload_percent = calc.workload_level_percent(ctx, request.workload_level)
+
+    profile = models.HorseProfile(
+        current_weight=request.current_weight,
+        ideal_weight=request.ideal_weight,
+        keeper_type=request.keeper_type,
+        is_stallion=request.is_stallion,
+        workload_percent=workload_percent,
+        no_grain=request.no_grain,
+        meals=request.meals,
+    )
+    try:
+        hay = build_hay_analysis(request.hay)
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error))
+
+    epdm = calc.calc_energy_protein_dm(ctx, profile)
+    mn = calc.calc_micro_nutrients(ctx, profile)
+    return optimize_ration(ctx, profile, hay, epdm, mn)

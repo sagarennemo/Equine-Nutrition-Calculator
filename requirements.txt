@@ -2,6 +2,7 @@ pandas
 questionary
 rich
 pulp==3.3.2
+fastapi[standard]
 
 # OCR / image processing
 opencv-python
