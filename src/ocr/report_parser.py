@@ -11,7 +11,7 @@ KEYWORDS = [
     "magnesium",
     "natrium",
     "koppar",
-    "zinc",
+    "zink",
     "mangan",
     "järn"
     ]
@@ -39,13 +39,15 @@ def is_number(token):
 def parse_line(line):
     label_parts, numbers = [], []
     for token in line.split():
-        low = token.lower()
-        if numbers and ("torrsubstans" in low or low == "ts" or "foder" in low):
-            break                      # trailing unit reached — ignore the rest of the line
+        if not any(char.isalnum() for char in token):
+            continue  # table borders read as "|", stray dashes etc.
         if is_number(token):
-            numbers.append(float(token.strip("<>").replace(",", ".")))
-        elif not numbers:
+            numbers.append(float(token.strip("<>").replace(",",".")))
+        elif numbers:
+            break  # first non-number after the values: unit or other colums
+        else:
             label_parts.append(token)
+
     return " ".join(label_parts), numbers
 
 def match_nutrient(label):
@@ -70,7 +72,7 @@ def extract_nutrients(text):
         elif nutrient not in nutrients:
             nutrients[nutrient] = numbers
         else:
-            nutrients[nutrient].append(numbers[0]) 
+            nutrients[nutrient].extend(numbers) 
 
     return {nutrient: nutrients.get(nutrient) for nutrient in KEYWORDS}     
 
