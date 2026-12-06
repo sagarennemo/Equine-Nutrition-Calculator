@@ -2,6 +2,12 @@
 
 A Python-based equine nutrition calculator that estimates daily energy and nutrient requirements based on weight and workload, and uses linear programming to optimise a complete feed ration from hay and concentrates. This tool helps horse owners, stable managers, and equine nutritionists determine scientifically-based nutritional needs for horses. It can also read the hay's nutrient values directly from a lab's hay analysis report (photo, scan or PDF). Everything is available through a web API (FastAPI) and a web interface (Vue) built on it.
 
+
+
+https://github.com/user-attachments/assets/36a348f3-d394-4500-a1be-c1108b778ae3
+
+
+
 ## Features
 
 - **Personalized Nutrition Calculations**: Calculate daily requirements based on:
