@@ -129,8 +129,8 @@ def process_report_image(img):
     gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
 
     # Upscale if resolution is too low for legible text
-    if gray.shape[0] < 1000:
-        scale = 1500 / gray.shape[0]
+    if gray.shape[0] < 2000:
+        scale = 3000 / gray.shape[0]
         gray = cv2.resize(gray, None, fx=scale, fy=scale, interpolation=cv2.INTER_CUBIC)
 
     # Flatten uneven shading/lighting: the large median blur estimates the
