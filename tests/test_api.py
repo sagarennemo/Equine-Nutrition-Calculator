@@ -1,4 +1,5 @@
 from fastapi.testclient import TestClient
+from pathlib import Path
 
 from api import app
 
@@ -10,6 +11,8 @@ PDF_HAY = {
     "fosfor": 1.6, "magnesium": 1.0, "natrium": 0.2,
     "koppar": 4.0, "zink": 22.7, "mangan": 108.2, "järn": 81.2,
 }
+
+TEST_IMAGES = Path(__file__).parent.parent / "test_images"
 
 
 def make_request(**changes):
@@ -77,4 +80,32 @@ def test_workload_levels():
     response = client.get("/workload-levels")
     assert response.status_code == 200
     assert response.json()["light"] == 25
+
+
+def test_hay_analysis_reads_one_file():
+    with open(TEST_IMAGES / "hay_analysis.pdf", "rb") as report:
+        response = client.post("/hay-analysis", files={"files": report})
+    assert response.status_code == 200
+    assert response.json()["energi"]["value"] == 9.2
+
+
+def test_hay_analysis_rejects_wrong_file_type():
+    fake = ("notes.txt", b"hello", "text/plain")
+    response = client.post("/hay-analysis", files={"files": fake})
+    assert response.status_code == 422
+    assert "notes.txt" in response.json()["detail"]
+
+
+def test_hay_analysis_rejects_too_many_files():
+    pages = [("files", (f"page{n}.jpg", b"x", "image/jpeg")) for n in range(6)]
+    response = client.post("/hay-analysis", files=pages)
+    assert response.status_code == 422
+
+def test_hay_analysis_multiple_pages():
+    with open(TEST_IMAGES / "hay_analysis_page_2.jpg", "rb") as first, open(TEST_IMAGES / "hay_analysis_page_3.jpg",  "rb") as second:
+        response = client.post("/hay-analysis", files = [("files", first), ("files", second)])
+        assert response.status_code == 200
+        assert response.json()["energi"]["value"] == 9.2 # from first page
+        assert response.json()["kalcium"]["value"] == 2.1 # from second page
+
 

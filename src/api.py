@@ -1,20 +1,39 @@
 from typing import Literal
+from pathlib import Path
+import tempfile
 
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
+from fastapi import UploadFile
+from fastapi.middleware.cors import CORSMiddleware
 
 import models
 import requirement_calculations as calc
 from file_reader import load_context
 from ocr.hay_builder import build_hay_analysis
+from ocr.text_extraction import process_all
+from ocr.report_parser import extract_nutrients
+from ocr.value_checks import check_nutrients
+from ocr.hay_builder import fill_micronutrient_defaults
 from optimizer import optimize_ration
-from fastapi import UploadFile
+
+
 
 app = FastAPI(title="Equinutr")
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origin=["http://localhost:5173"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 # Load the dataset once when the server starts
 ctx = load_context()
 
+# allowed file types
+ALLOWED_TYPES = [".pdf", ".jpg", ".jpeg", ".png"]
+MAX_FILES = 5
 
 # --- Request schemas: the JSON the API accepts ---
 
@@ -94,6 +113,53 @@ def workload_levels():
         workload_percent[level] = calc.workload_level_percent(ctx, level)
     
     return workload_percent
+
+MAX_FILES = 5
+
+
+@app.post("/hay-analysis")
+def hay_analysis(files: list[UploadFile]):
+    if len(files) > MAX_FILES:
+        raise HTTPException(status_code=422, detail=f"Upload at most {MAX_FILES} pages.")
+
+    texts = []
+    for file in files:
+        # --- once per file ---
+        suffix = Path(file.filename).suffix.lower()
+        if suffix not in ALLOWED_TYPES:
+            raise HTTPException(
+                status_code=422,
+                detail=f"Unsupported file type: {file.filename}. Upload a PDF, JPG or PNG.",
+            )
+
+        contents = file.file.read()
+        with tempfile.NamedTemporaryFile(suffix=suffix) as temp:
+            temp.write(contents)
+            temp.flush()
+            result = process_all([temp.name])[0]
+
+        if "error" in result:
+            raise HTTPException(status_code=422, detail=f"{file.filename}: {result['error']}")
+
+        texts.append(result["text"])
+
+    # --- once, after all files are read: the pages together form one report ---
+    text = "\n".join(texts)
+    nutrients = extract_nutrients(text)
+    checked = check_nutrients(nutrients)
+    return fill_micronutrient_defaults(checked)
+
+    
+
+
+
+
+
+    
+
+
+
+    
 
     
 
