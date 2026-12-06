@@ -4,7 +4,7 @@ import cv2
 import numpy as np
 import pdf2image
  
-from preprocessing import process_report_image
+from ocr.preprocessing import process_report_image
 
 
 def ocr_image(image):

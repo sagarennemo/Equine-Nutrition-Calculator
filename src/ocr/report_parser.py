@@ -1,4 +1,4 @@
-from text_extraction import process_all
+from ocr.text_extraction import process_all
 from difflib import get_close_matches
 
 # The nutrients we want, each with the label keywords that identify its row.
@@ -18,15 +18,6 @@ KEYWORDS = [
 
 # Lookalike words that we don't want, so all words are as accurately matched as possible.
 VOCABULARY = KEYWORDS + ["kalium", "råprotein", "svavel", "socker"]
-
-# paths for the test images, for testing and debugging
-FILE_PATHS = [
-    "test_images/test_hay_analysis1.jpg", 
-    "test_images/test_hay_analysis2.jpg", 
-    "test_images/test_hay_analysis3.jpg",
-    "test_images/hay_analysis.pdf"
-    ]
-
 
 def is_number(token):
     """True if the token is a number (handles Swedish decimal commas)."""
@@ -75,16 +66,6 @@ def extract_nutrients(text):
             nutrients[nutrient].extend(numbers) 
 
     return {nutrient: nutrients.get(nutrient) for nutrient in KEYWORDS}     
-
-
-
-def main():
-    text = process_all([FILE_PATHS[0]])[0]["text"]
-    print(extract_nutrients(text))
-
-
-if __name__ == "__main__":
-    main()
 
 
 
