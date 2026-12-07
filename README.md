@@ -1,11 +1,20 @@
-# 🐴 Equine Nutrition Calculator (EquiNutr)
+# EquiNutr: horse feed rations from a hay analysis
 
-A Python-based equine nutrition calculator that estimates daily energy and nutrient requirements based on weight and workload, and uses linear programming to optimise a complete feed ration from hay and concentrates. This tool helps horse owners, stable managers, and equine nutritionists determine scientifically-based nutritional needs for horses. It can also read the hay's nutrient values directly from a lab's hay analysis report (photo, scan or PDF). Everything is available through a web API (FastAPI) and a web interface (Vue) built on it.
+![CI](https://github.com/sagarennemo/Equine-Nutrition-Calculator/actions/workflows/ci.yml/badge.svg)
 
+EquiNutr reads a hay lab report (photo, scan or PDF) and plans a complete daily feed ration for a horse, using as few feeds as possible.
 
+I learned to calculate feed rations by hand at an equestrian high school: every calculation on paper, then a manual search for suitable feeds. When I learned to program, I built EquiNutr to do that work for me.
+
+**Tech:** Python · FastAPI · PuLP (mixed-integer linear programming) · OpenCV and Tesseract OCR · pytest · GitHub Actions · Vue (AI-generated frontend)
 
 https://github.com/user-attachments/assets/36a348f3-d394-4500-a1be-c1108b778ae3
 
+## Highlights
+
+- **Optimisation:** a mixed-integer linear program with binary variables for which feeds are used, minimising the number of feeds while meeting every nutrient requirement and the calcium-to-phosphorus ratio.
+- **OCR that is never silently wrong:** values are checked against plausible ranges and against each other; anything missing or suspicious is flagged for the user to confirm before it's used.
+- **Tested:** 111 tests, including end-to-end OCR tests on real lab reports. CI runs linting (ruff), the tests and the frontend build on every push.
 
 
 ## Features
@@ -53,7 +62,7 @@ https://github.com/user-attachments/assets/36a348f3-d394-4500-a1be-c1108b778ae3
   - pandas, pulp==3.3.2
   - For the web API: fastapi[standard]
   - For hay analysis reading: opencv-python, numpy, pdfplumber, pdf2image, pytesseract
-- For the web interface: [Node.js](https://nodejs.org/) 20+ (packages are installed from `frontend/package.json`)
+- For the web interface: [Node.js](https://nodejs.org/) 22+ (packages are installed from `frontend/package.json`)
 - System programs used by the hay analysis reading, not installed by `pip`:
   - [Tesseract OCR](https://github.com/tesseract-ocr/tesseract) with Swedish language data
   - [Poppler](https://poppler.freedesktop.org/), used by pdf2image for scanned PDFs
@@ -67,13 +76,20 @@ git clone https://github.com/sagarennemo/Equine-Nutrition-Calculator.git
 cd Equine-Nutrition-Calculator
 ```
 
-2. Install required dependencies:
+2. Create and activate a virtual environment:
+
+```bash
+python -m venv .venv
+source .venv/bin/activate   # Windows: .venv\Scripts\activate
+```
+
+3. Install required dependencies:
 
 ```bash
 pip install -r requirements.txt
 ```
 
-3. Install Tesseract (with Swedish language data) and Poppler:
+4. Install Tesseract (with Swedish language data) and Poppler:
 
 ```bash
 # macOS
@@ -264,6 +280,8 @@ The project includes unit and integration tests covering requirement calculation
 
 OCR is never fully reliable, so the OCR tests don't require every value to be read correctly. They run the pipeline on the real reports in `test_images/` and require that every value is either read correctly or flagged for the user to check, never silently wrong. They also check that correctly read values aren't flagged needlessly, and that each report reads at least as many values correctly as before.
 
+GitHub Actions runs linting (ruff), the tests and the frontend build on every push to `main` and on every pull request.
+
 ## Workload Levels
 
 | Level          | Energy Increase | Typical Activities                   |
@@ -296,19 +314,18 @@ Jansson, A. (2013), Utfodringsrekommendationer för häst, Sveriges lantbruksuni
 
 Müller, C. (2015, edited 2022), Mineraler i grovfoder, HästSverige (SLU & SVA), accessed 10 Nov 2026, https://hastsverige.se/utfodring-och-miljo/grovfoder/mineraler-i-grovfoder/
 
-## Contributing
-
-Contributions are welcome! Please feel free to submit a Pull Request.
-
 ## License
 
-This project is open source and available under the [MIT License](LICENSE).
+Copyright © 2026 Saga Rennemo. All rights reserved.
+
+The code is public so it can be read and reviewed. It may not be copied, modified or distributed without my permission. This is a personal portfolio project, so I'm not accepting contributions.
 
 ## Author
 
-**sagarennemo**
+**Saga Rennemo**, Software Engineering and Management student at the University of Gothenburg
 
 - GitHub: [@sagarennemo](https://github.com/sagarennemo)
+- LinkedIn: [saga-rennemo](https://www.linkedin.com/in/saga-rennemo)
 
 ## Disclaimer
 
