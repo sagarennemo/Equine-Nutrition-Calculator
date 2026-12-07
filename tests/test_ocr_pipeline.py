@@ -53,7 +53,9 @@ EXPECTED = {
 MIN_CORRECTLY_READ = {
     "test_hay_analysis1.jpg": 6,   # all 6 on the report
     "test_hay_analysis2.jpg": 5,   # energy (92.4) and magnesium (1.2) misread, both flagged
-    "test_hay_analysis3.jpg": 7,   # all 7 on the report
+    # All 7 with Tesseract 5.5 (macOS); the older Tesseract on Ubuntu (CI) misses
+    # the energy value. It is still flagged, which the test above checks.
+    "test_hay_analysis3.jpg": 6,
     "test_analysis_4.jpg": 10,     # Tesseract skips the magnesium row
     "hay_analysis.pdf": 11,        # all 11
 }
