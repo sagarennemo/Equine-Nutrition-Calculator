@@ -1,9 +1,9 @@
-import pytesseract
-import pdfplumber
 import cv2
 import numpy as np
 import pdf2image
- 
+import pdfplumber
+import pytesseract
+
 from ocr.preprocessing import process_report_image
 
 
@@ -73,7 +73,9 @@ def process_all(paths):
                 "text": text
              })
  
-        except Exception as error:
+        # Catch everything on purpose: one unreadable file should become an
+        # error message for that file (a 422 in the API), not crash the request.
+        except Exception as error:  # noqa: BLE001
             results.append({"source_file": path, "error": str(error)})
     return results
 

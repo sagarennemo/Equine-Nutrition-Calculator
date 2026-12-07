@@ -1,6 +1,7 @@
 import pytest
-from requirement_calculations import *
+
 from conftest import make_test_profile
+from requirement_calculations import *
 
 
 @pytest.mark.parametrize(

@@ -1,4 +1,3 @@
-from ocr.text_extraction import process_all
 from difflib import get_close_matches
 
 # The nutrients we want, each with the label keywords that identify its row.

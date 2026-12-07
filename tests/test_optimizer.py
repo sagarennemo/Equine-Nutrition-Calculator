@@ -1,7 +1,10 @@
-import pytest
-from optimizer import *
-from conftest import *
 from dataclasses import asdict
+
+import pytest
+
+from conftest import *
+from optimizer import *
+
 
 @pytest.mark.parametrize(
     "value, step, expected",

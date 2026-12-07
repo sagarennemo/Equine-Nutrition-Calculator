@@ -4,8 +4,9 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent / "src"))
 
 import pytest
-from file_reader import load_context
+
 import models
+from file_reader import load_context
 
 
 @pytest.fixture(scope="module")
@@ -75,36 +76,48 @@ def make_test_epdm(
 
 
 def make_test_mn(
-    vitamins={
-        "A": 17500.0,
-        "D": 2250.0,
-        "E": 375.0,
-        "B1": 35.0,
-        "B2": 20.0,
-        "biotin": 0.5,
-    },
-    micro_mineral_units={
-        "iron": "mg/day",
-        "manganese": "mg/day",
-        "copper": "mg/day",
-        "zinc": "mg/day",
-        "selenium": "mg/day",
-    },
-    microminerals={
-        "iron": 225.0,
-        "manganese": 225.0,
-        "copper": 55.0,
-        "zinc": 225.0,
-        "selenium": 1.0,
-    },
-    macro_mineral_units={
-        "calcium": "grams/day",
-        "phosphorus": "grams/day",
-        "magnesium": "grams/day",
-        "salt": "grams/day",
-    },
-    macrominerals={"calcium": 20.0, "phosphorus": 14.0, "magnesium": 7.5, "salt": 25.5},
+    vitamins=None,
+    micro_mineral_units=None,
+    microminerals=None,
+    macro_mineral_units=None,
+    macrominerals=None,
 ):
+    # The defaults are created inside the function, so every call gets fresh
+    # dicts and a test that changes one can't affect the next test.
+    if vitamins is None:
+        vitamins = {
+            "A": 17500.0,
+            "D": 2250.0,
+            "E": 375.0,
+            "B1": 35.0,
+            "B2": 20.0,
+            "biotin": 0.5,
+        }
+    if micro_mineral_units is None:
+        micro_mineral_units = {
+            "iron": "mg/day",
+            "manganese": "mg/day",
+            "copper": "mg/day",
+            "zinc": "mg/day",
+            "selenium": "mg/day",
+        }
+    if microminerals is None:
+        microminerals = {
+            "iron": 225.0,
+            "manganese": 225.0,
+            "copper": 55.0,
+            "zinc": 225.0,
+            "selenium": 1.0,
+        }
+    if macro_mineral_units is None:
+        macro_mineral_units = {
+            "calcium": "grams/day",
+            "phosphorus": "grams/day",
+            "magnesium": "grams/day",
+            "salt": "grams/day",
+        }
+    if macrominerals is None:
+        macrominerals = {"calcium": 20.0, "phosphorus": 14.0, "magnesium": 7.5, "salt": 25.5}
 
     return models.MicroNutrients(
         vitamins=vitamins,

@@ -90,9 +90,7 @@ def workload_to_column(wl):
         return "30_50", "working_horses", "maintenance"
     elif wl <= 75:
         return "50_75", "working_horses", "maintenance"
-    elif wl <= 130:
-        return "75_130", "working_horses", "very_hard_working"
-    elif wl > 130:
+    else:
         return "75_130", "working_horses", "very_hard_working"
 
 

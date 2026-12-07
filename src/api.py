@@ -1,23 +1,19 @@
-from typing import Literal
-from pathlib import Path
 import tempfile
+from pathlib import Path
+from typing import Literal
 
-from fastapi import FastAPI, HTTPException
-from pydantic import BaseModel, Field
-from fastapi import UploadFile
+from fastapi import FastAPI, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel, Field
 
 import models
 import requirement_calculations as calc
 from file_reader import load_context
-from ocr.hay_builder import build_hay_analysis
-from ocr.text_extraction import process_all
+from ocr.hay_builder import build_hay_analysis, fill_micronutrient_defaults
 from ocr.report_parser import extract_nutrients
+from ocr.text_extraction import process_all
 from ocr.value_checks import check_nutrients
-from ocr.hay_builder import fill_micronutrient_defaults
 from optimizer import optimize_ration
-
-
 
 app = FastAPI(title="Equinutr")
 

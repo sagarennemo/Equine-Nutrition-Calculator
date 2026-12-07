@@ -1,5 +1,5 @@
-import pytest
 import pandas as pd
+
 
 def test_load_context_returns_correct_types(ctx):
     assert isinstance(ctx.macro, pd.DataFrame)

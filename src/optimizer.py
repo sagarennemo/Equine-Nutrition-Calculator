@@ -91,9 +91,9 @@ def ration_coverage(
     for nutrient in mn.microminerals:
         horse_needs[nutrient.lower() + "_mg_per_kg_dm"] = mn.microminerals[nutrient]
 
-    for feed in concentrate_contribution:
-        for nutrient in concentrate_contribution[feed]:
-            total_coverage[nutrient] += concentrate_contribution[feed][nutrient]
+    for contribution in concentrate_contribution.values():
+        for nutrient, amount in contribution.items():
+            total_coverage[nutrient] += amount
 
     for nutrient in horse_needs:
         nutrient_needs_coverage[nutrient] = models.NutrientCoverage(

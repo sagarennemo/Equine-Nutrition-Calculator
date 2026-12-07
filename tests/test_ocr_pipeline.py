@@ -9,8 +9,8 @@ from pathlib import Path
 
 import pytest
 
-from ocr.text_extraction import process_all
 from ocr.report_parser import extract_nutrients
+from ocr.text_extraction import process_all
 from ocr.value_checks import check_nutrients
 
 TEST_IMAGES = Path(__file__).parent.parent / "test_images"
